@@ -1,0 +1,93 @@
+{
+  "provinces": [
+    { "name": "Nha Trang (Khánh Hòa)", "lat": 12.248, "lng": 109.183 },
+    { "name": "Hà Nội", "lat": 21.028, "lng": 105.854 },
+    { "name": "TP. Hồ Chí Minh", "lat": 10.823, "lng": 106.629 },
+    { "name": "Đà Nẵng", "lat": 16.054, "lng": 108.202 },
+    { "name": "Hải Phòng", "lat": 20.845, "lng": 106.688 },
+    { "name": "Cần Thơ", "lat": 10.045, "lng": 105.746 },
+    { "name": "Quy Nhơn (Bình Định)", "lat": 13.783, "lng": 109.219 },
+    { "name": "Phan Thiết (Bình Thuận)", "lat": 10.933, "lng": 108.100 },
+    { "name": "Huế (Thừa Thiên Huế)", "lat": 16.463, "lng": 107.590 },
+    { "name": "Vinh (Nghệ An)", "lat": 18.673, "lng": 105.681 },
+    { "name": "Thanh Hóa", "lat": 19.807, "lng": 105.776 },
+    { "name": "Quảng Ngãi", "lat": 15.120, "lng": 108.792 },
+    { "name": "Buôn Ma Thuột (Đắk Lắk)", "lat": 12.666, "lng": 108.038 },
+    { "name": "Đà Lạt (Lâm Đồng)", "lat": 11.940, "lng": 108.458 },
+    { "name": "Pleiku (Gia Lai)", "lat": 13.983, "lng": 108.000 },
+    { "name": "Cà Mau", "lat": 9.176, "lng": 105.150 },
+    { "name": "Rạch Giá (Kiên Giang)", "lat": 10.012, "lng": 105.080 },
+    { "name": "Vũng Tàu (Bà Rịa - Vũng Tàu)", "lat": 10.346, "lng": 107.084 },
+    { "name": "Hạ Long (Quảng Ninh)", "lat": 20.950, "lng": 107.073 },
+    { "name": "Lạng Sơn", "lat": 21.853, "lng": 106.761 },
+    { "name": "Lào Cai", "lat": 22.485, "lng": 103.970 },
+    { "name": "Ninh Bình", "lat": 20.250, "lng": 105.974 },
+    { "name": "Tuy Hòa (Phú Yên)", "lat": 13.088, "lng": 109.309 }
+  ],
+  "cargoCategories": [
+    {
+      "name": "Tôm thẻ chân trắng đông lạnh IQF",
+      "base": -20.0,
+      "min": -25.0,
+      "max": -18.0,
+      "probe": "returnAir"
+    },
+    {
+      "name": "Cá ngừ đại dương xuất khẩu (Fillet đông sâu)",
+      "base": -22.0,
+      "min": -28.0,
+      "max": -18.0,
+      "probe": "returnAir"
+    },
+    {
+      "name": "Mực nang & Bạch tuộc cấp đông xuất khẩu",
+      "base": -19.5,
+      "min": -24.0,
+      "max": -18.0,
+      "probe": "returnAir"
+    },
+    {
+      "name": "Thịt bò Wagyu & Bò nhập khẩu đông lạnh",
+      "base": -20.0,
+      "min": -25.0,
+      "max": -18.0,
+      "probe": "returnAir"
+    },
+    {
+      "name": "Vaccine & Sinh phẩm y tế bảo quản lạnh (Cold Chain Pharma)",
+      "base": 4.0,
+      "min": 2.0,
+      "max": 8.0,
+      "probe": "returnAir"
+    },
+    {
+      "name": "Sữa tươi thanh trùng & Chế phẩm bơ sữa",
+      "base": 3.5,
+      "min": 1.0,
+      "max": 5.0,
+      "probe": "returnAir"
+    },
+    {
+      "name": "Trái cây xuất khẩu (Sầu riêng, Thanh long, Xoài cát)",
+      "base": 12.0,
+      "min": 10.0,
+      "max": 15.0,
+      "probe": "returnAir"
+    },
+    {
+      "name": "Kem cao cấp & Bơ sữa đông lạnh chuyên dụng",
+      "base": -24.0,
+      "min": -28.0,
+      "max": -22.0,
+      "probe": "returnAir"
+    }
+  ],
+  "vehicles": [
+    { "code": "TC04", "cont": "CONT-79C-104.22", "driver": "Nguyễn Văn Hùng" },
+    { "code": "TC08", "cont": "CONT-79C-208.55", "driver": "Trần Quốc Toàn" },
+    { "code": "TC12", "cont": "CONT-51D-312.88", "driver": "Lê Hoàng Long" },
+    { "code": "TC16", "cont": "CONT-29H-416.99", "driver": "Phạm Minh Đức" },
+    { "code": "TC20", "cont": "CONT-43C-520.14", "driver": "Đỗ Quang Hải" },
+    { "code": "TC25", "cont": "CONT-79C-625.33", "driver": "Vũ Anh Tuấn" }
+  ]
+}
