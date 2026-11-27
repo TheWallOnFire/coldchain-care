@@ -3238,3 +3238,130 @@ main {
 .data-table-wrapper td {
     padding: 10px 14px
 }
+/* Giữ bảng trên máy tính, nhóm các trường theo từng hồ sơ trên màn hình hẹp. */
+.data-table-wrapper.scroll {
+    max-width: 100%;
+    overflow-x: auto;
+}
+.incident-table td:nth-child(5) .pill {
+    white-space: nowrap;
+}
+@media (max-width: 800px) {
+    .detail-tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .detail-tab {
+        min-width: 0;
+        min-height: 44px;
+        flex-wrap: wrap;
+        gap: 2px 5px;
+    }
+    .stack-table {
+        background: transparent;
+        border: 0;
+        border-radius: 0;
+    }
+    .stack-table table, .stack-table tbody {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+    .stack-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .stack-table tbody {
+        display: grid;
+        gap: 12px;
+    }
+    .stack-table tbody tr {
+        display: block;
+        height: auto !important;
+        padding: 8px 12px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 9px;
+    }
+    .stack-table tbody td {
+        display: grid;
+        grid-template-columns: minmax(90px, 32%) minmax(0, 1fr);
+        align-items: start;
+        gap: 2px 10px;
+        min-width: 0;
+        max-width: none !important;
+        padding: 7px 0 !important;
+        border: 0;
+        text-align: left !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+    }
+    .stack-table td[data-label]::before {
+        content: attr(data-label);
+        content: attr(data-label) / "";
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        color: var(--mut);
+        font-size: .8rem;
+        font-weight: 600;
+    }
+    .stack-table td > * {
+        grid-column: 2;
+        justify-self: start;
+        max-width: 100%;
+        min-width: 0;
+    }
+    .trip-list-table td > div[title] {
+        white-space: normal !important;
+    }
+    .stack-table td:last-child {
+        display: block;
+        margin-top: 4px;
+        padding-top: 9px !important;
+        border-top: 1px solid var(--line);
+    }
+    .stack-table td:last-child::before {
+        content: none;
+    }
+    .stack-table td:last-child .btn {
+        min-height: 42px;
+    }
+    .trip-list-table td:last-child > div {
+        flex-wrap: wrap;
+    }
+    .incident-table td:last-child .btn {
+        width: 100%;
+    }
+    .nav-links, .breadcrumb {
+        flex-wrap: wrap;
+    }
+    .nav-links, .breadcrumb, .row > *, .dl > *, .f2 > * {
+        max-width: 100%;
+        min-width: 0;
+    }
+    .breadcrumb .current, .dl, #view h1, #view h2 {
+        overflow-wrap: anywhere;
+    }
+    .dl {
+        grid-template-columns: minmax(0, 1fr);
+        max-height: 86dvh;
+    }
+    .dl input, .dl textarea, .dl select {
+        min-width: 0;
+        max-width: 100%;
+    }
+}
+@media (max-width: 480px) {
+    .top .nav-links {
+        gap: 6px;
+    }
+    .detail-tab {
+        padding: 8px 6px;
+    }
+    .dl input:not([type="checkbox"]), .dl textarea, .dl select {
+        font-size: 16px;
+    }
+}

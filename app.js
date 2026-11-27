@@ -69,6 +69,24 @@ const SOP = { heat: ["Kiểm tra nguồn điện và hệ thống làm lạnh", 
 const KN = { heat: "Nhiệt độ ngoài ngưỡng", gap: "Mất dữ liệu thiết bị", late: "Giao hàng chậm" };
 const STEPS = ["Tiếp nhận", "Đang xử lý", "Chờ xác minh", "Đã xử lý"];
 
+// Chỉ mở lại hồ sơ mẫu do phiên bản cũ tự xác minh khi tạo chuyến.
+function caseForWorkflow(c) {
+  if (c.status === "Chờ tiếp nhận") return { ...c, status: STEPS[0] };
+  const seededClosed = c.id.includes("-sim-") && c.status === "Đã xử lý" &&
+    c.verifier === "Hệ thống giám sát hành trình" && !c.acceptedAt && !c.submittedAt &&
+    c.log?.length === 3 && c.log[0].by === "Cảm biến IoT" &&
+    c.log[2].txt === "Đã khôi phục hoàn toàn trạng thái bình thường. Trạng thái cuối: Đã xử lý.";
+  if (!seededClosed) return c;
+  return { ...c, status: STEPS[0], checks: [], doneAt: null, verifier: null, log: [c.log[0]] };
+}
+
+function tripCases(tr) {
+  if ((isDemo(tr) || tr.simulated) && cs.some(c => c.id.includes("-sim-"))) {
+    return cs.filter(c => c.id.includes("-sim-") || c.id.includes("-m-"));
+  }
+  return cs;
+}
+
 function evalTrip(tr, R, now) {
   const T = R.filter(r => r.v != null && (!tr.probe || !r.probe || r.probe === tr.probe)), seeds = [], tol = (tr.tol ?? 10) * MIN, gap = (tr.gap ?? 15) * MIN; let ep = null;
   const bad = v => v < tr.min || v > tr.max;
@@ -106,12 +124,12 @@ function autoCases() {
     const k = tr.id + s.id;
     if (cs.some(c => c.id === s.id) || made.has(k)) continue;
     made.add(k);
-    w(() => S.set(`trips/${tr.id}/cases/${s.id}`, { kind: s.kind, t0: s.t0, ref: s.ref ?? null, detail: s.detail, status: "Chờ tiếp nhận", at: Date.now(), checks: [], log: [{ t: Date.now(), by: "Hệ thống", txt: "Tự động tạo hồ sơ" }] }));
+    w(() => S.set(`trips/${tr.id}/cases/${s.id}`, { kind: s.kind, t0: s.t0, ref: s.ref ?? null, detail: s.detail, status: STEPS[0], at: Date.now(), checks: [], log: [{ t: Date.now(), by: "Hệ thống", txt: "Tự động tạo hồ sơ" }] }));
   }
 }
 function pick(id) {
   if (runningLab !== id) runningLab = ""; if (feed && feed.tripId !== id) stopFeed(); if (track && track.tid !== id) { clearInterval(track.i); track.l?.release?.(); track = null } enter(); sel = id; subId = id; appStore.setItem("cc-sel", id); unR(); unC(); rs = []; cs = []; made.clear(); const t = cur();
-  if (t) { unR = S.sub(`trips/${id}/readings`, a => { rs = a.sort((x, y) => x.t - y.t); sync() }, 1); unC = S.sub(`trips/${id}/cases`, a => { cs = a; sync(); if ($("#dlg").open && ev) caseDlg(ev) }) } render()
+  if (t) { unR = S.sub(`trips/${id}/readings`, a => { rs = a.sort((x, y) => x.t - y.t); sync() }, 1); unC = S.sub(`trips/${id}/cases`, a => { cs = a.map(caseForWorkflow); sync(); if ($("#dlg").open && ev) caseDlg(ev) }) } render()
 }
 
 /* ---------- Giao diện ---------- */
@@ -223,8 +241,8 @@ function dashboardHomeView() {
     </div>
 
     ${sortedTrips.length ? `
-      <div class="data-table-wrapper scroll">
-        <table style="width:100%;border-collapse:collapse;font-size:.85rem">
+      <div class="data-table-wrapper scroll stack-table trip-list-table">
+        <table role="table" style="width:100%;border-collapse:collapse;font-size:.85rem">
           <thead>
             <tr style="background:#f1f6fa;border-bottom:1px solid var(--line);text-align:left">
               <th scope="col" style="padding:9px 12px;font-weight:650;color:var(--ink);width:27%">Tuyến đường & Mã</th>
@@ -244,7 +262,7 @@ function dashboardHomeView() {
     const cargoFull = `${t.cargo || "Hàng lạnh"}${t.cont ? ` · ${t.cont}` : ""}`;
     return `
               <tr style="border-bottom:1px solid #eef2f5;vertical-align:middle;height:50px">
-                <td style="padding:8px 12px;max-width:230px">
+                <td data-label="Tuyến đường & Mã" style="padding:8px 12px;max-width:230px">
                   <div style="font-weight:700;color:var(--ink);font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(routeFull)}">
                     <span>${esc(t.from)}</span>
                     <span style="color:var(--g);font-size:.78rem;margin:0 2px">→</span>
@@ -254,7 +272,7 @@ function dashboardHomeView() {
                     ${esc(t.code)}${isSim ? ' · <span style="color:var(--blue);font-weight:600">Mô phỏng</span>' : ''}
                   </div>
                 </td>
-                <td style="padding:8px 12px;max-width:220px">
+                <td data-label="Hàng hóa / Xe" style="padding:8px 12px;max-width:220px">
                   <div style="font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(t.cargo || 'Hàng lạnh')}">
                     ${esc(t.cargo || "Hàng lạnh")}
                   </div>
@@ -262,10 +280,10 @@ function dashboardHomeView() {
                     ${esc(t.cont || t.driver || "—")}
                   </div>
                 </td>
-                <td style="padding:8px 12px;font-size:.82rem;white-space:nowrap">
+                <td data-label="Thời gian" style="padding:8px 12px;font-size:.82rem;white-space:nowrap">
                   <span>${fT(t.dep)}</span>
                 </td>
-                <td style="padding:8px 12px;white-space:nowrap">
+                <td data-label="Nhiệt độ gần nhất" style="padding:8px 12px;white-space:nowrap">
                   ${t.lv != null ? `
                     <span class="pill ${isBad ? 'r' : ''}" style="font-weight:700;font-size:.82rem;padding:2px 7px">
                       ${num(t.lv)}
@@ -273,10 +291,10 @@ function dashboardHomeView() {
                     <small class="mut" style="font-size:.72rem;margin-left:3px">(${num(t.min)}~${num(t.max)})</small>
                   ` : `<span class="mut" style="font-size:.76rem">Chuẩn ${num(t.min)}~${num(t.max)}</span>`}
                 </td>
-                <td style="padding:8px 12px;white-space:nowrap">
+                <td data-label="Trạng thái" style="padding:8px 12px;white-space:nowrap">
                   ${pills(fl)}
                 </td>
-                <td style="padding:8px 12px;text-align:right;white-space:nowrap">
+                <td data-label="Thao tác" style="padding:8px 12px;text-align:right;white-space:nowrap">
                   <div style="display:inline-flex;align-items:center;gap:5px">
                     <button type="button" class="btn p" data-act="open-detail" data-id="${esc(t.id)}" style="padding:5px 10px;font-size:.78rem;border-radius:6px;cursor:pointer" title="Xem chi tiết chuyến đi">Xem</button>
                     <button type="button" class="btn" data-act="simulate-trip" data-id="${esc(t.id)}" style="padding:5px 9px;font-size:.78rem;border-radius:6px;background:#0d6349;color:#fff;border-color:#147c5d;cursor:pointer" title="Mô phỏng toàn bộ lộ trình và hoàn tất chuyến đi">Mô phỏng</button>
@@ -309,12 +327,7 @@ function dashboardHomeView() {
 function tripDetailView(tr) {
   const now = Date.now();
   const r = evalTrip(tr, rs, now);
-  const isSim = isDemo(tr) || tr.simulated;
-  let activeCases = [...cs];
-  if (isSim) {
-    const simOnly = activeCases.filter(c => String(c.id).includes("-sim-"));
-    if (simOnly.length) activeCases = simOnly;
-  }
+  const activeCases = tripCases(tr);
   const openCases = activeCases.filter(c => c.status !== "Đã xử lý").length;
 
   return `
@@ -333,7 +346,7 @@ function tripDetailView(tr) {
       3. Tình trạng số đo (${rs.length})
     </button>
     <button class="detail-tab" role="tab" data-detail-tab="incidents" aria-selected="${detailTab === "incidents"}">
-      4. Hồ sơ sự cố (${activeCases.length})${openCases ? ` · <span style="color:#d32f2f">${openCases} đang xử lý</span>` : ''}
+      4. Hồ sơ sự cố (${activeCases.length})${openCases ? ` · <span style="color:#d32f2f">${openCases} hồ sơ mở</span>` : ''}
     </button>
   </nav>
 
@@ -351,18 +364,13 @@ function tripDetailInfoTab(tr, r, now) {
   const pr = Math.max(0, Math.min(100, Math.round((now - tr.dep) / (tr.eta - tr.dep) * 100)));
   const done = tr.done;
   const lastRow = rs.at(-1);
-  const isSim = isDemo(tr) || tr.simulated;
-  let activeCases = [...cs];
-  if (isSim) {
-    const simOnly = activeCases.filter(c => String(c.id).includes("-sim-"));
-    if (simOnly.length) activeCases = simOnly;
-  }
+  const activeCases = tripCases(tr);
 
   return `
     ${alertsHTML(tr, r)}
 
     <!-- Khối chỉ số KPI vận hành chính -->
-    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:12px;margin-bottom:16px">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(min(220px, 100%), 1fr));gap:12px;margin-bottom:16px">
       <div class="card kpi" style="padding:16px;background:#fff;border:1px solid var(--line);border-radius:10px">
         <small style="font-weight:600;color:var(--mut)">Nhiệt độ hiện tại</small>
         <b style="font-size:1.6rem;color:${tr.lv != null && (tr.lv < tr.min || tr.lv > tr.max) ? '#b71c1c' : '#1e6b47'}">${tr.lv != null ? num(tr.lv) : "—"}</b>
@@ -395,7 +403,7 @@ function tripDetailInfoTab(tr, r, now) {
         <span class="pill ${done ? 'm' : 'b'}" style="font-size:.76rem;font-weight:650">${done ? 'Đã hoàn tất' : 'Đang vận hành'}</span>
       </div>
       
-      <div style="padding:20px;display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:20px 28px">
+      <div style="padding:20px;display:grid;grid-template-columns:repeat(auto-fit, minmax(min(280px, 100%), 1fr));gap:20px 28px">
         <!-- Nhóm 1: Thông tin lộ trình & Hàng hóa -->
         <div style="display:flex;flex-direction:column;gap:12px">
           <div style="font-size:.78rem;font-weight:700;text-transform:uppercase;color:#64748b;letter-spacing:.05em;border-bottom:1px solid #f1f5f9;padding-bottom:4px">
@@ -552,17 +560,7 @@ function tripDetailStatusTab(tr) {
 }
 
 function tripDetailIncidentsTab(tr) {
-  const isSim = isDemo(tr) || tr.simulated;
-  // Với chuyến mô phỏng, ưu tiên hiển thị hồ sơ sự cố chính thức của kịch bản mô phỏng đã hoàn tất
-  let displayCases = [...cs];
-  if (isSim) {
-    // Giữ các sự cố chính thức của mô phỏng (-sim-) hoặc lọc bỏ các mục tự sinh tạm thời bị trùng lặp
-    const simOnly = displayCases.filter(c => String(c.id).includes("-sim-"));
-    if (simOnly.length) displayCases = simOnly;
-  }
-  const o = displayCases.filter(c => c.status !== "Đã xử lý").length;
-  const l = displayCases.sort((a, b) => b.t0 - a.t0);
-
+  const l = [...tripCases(tr)].sort((a, b) => b.t0 - a.t0);
   return `
   <div class="card">
     <div class="row sp" style="margin-bottom:12px">
@@ -572,14 +570,14 @@ function tripDetailIncidentsTab(tr) {
       </div>
       <div class="row">
         <button class="btn p" data-act="newcase">＋ Báo cáo sự cố mới</button>
-        <span class="pill a">Đang xử lý: ${o}</span>
-        <span class="pill">Đã khắc phục: ${displayCases.length - o}</span>
+        ${STEPS.map(stage => `<span class="pill ${pc[stage]}">${stage}: ${l.filter(c => c.status === stage).length}</span>`).join("")}
       </div>
     </div>
 
     ${l.length ? `
-      <div class="data-table-wrapper scroll">
-        <table>
+      <div class="data-table-wrapper scroll stack-table incident-table">
+        <table role="table">
+          <caption class="sr-only">Hồ sơ sự cố của chuyến ${esc(tr.code)}</caption>
           <thead>
             <tr>
               <th scope="col">Loại sự cố</th>
@@ -587,18 +585,18 @@ function tripDetailIncidentsTab(tr) {
               <th scope="col">Chi tiết & Diễn biến</th>
               <th scope="col">Phụ trách xử lý</th>
               <th scope="col">Trạng thái hồ sơ</th>
-              <th scope="col"></th>
+              <th scope="col"><span class="sr-only">Thao tác</span></th>
             </tr>
           </thead>
           <tbody>
             ${l.map(c => `
               <tr class="cl" data-act="case" data-id="${esc(c.id)}">
-                <td><b style="color:#b71c1c">${esc(KN[c.kind] || c.kind)}</b></td>
-                <td>${fT(c.t0)}</td>
-                <td>${esc(c.detail)}</td>
-                <td><b>${esc(c.owner || "Chưa phân công")}</b></td>
-                <td><span class="pill ${pc[c.status] || ''}">${esc(c.status)}</span></td>
-                <td><button class="btn" data-act="case" data-id="${esc(c.id)}" style="padding:3px 9px;font-size:.78rem">Xem hồ sơ SOP →</button></td>
+                <td data-label="Loại sự cố"><b style="color:#b71c1c">${esc(KN[c.kind] || c.kind)}</b></td>
+                <td data-label="Thời điểm phát sinh">${fT(c.t0)}</td>
+                <td data-label="Chi tiết & Diễn biến">${esc(c.detail)}</td>
+                <td data-label="Phụ trách xử lý"><b>${esc(c.owner || "Chưa phân công")}</b></td>
+                <td data-label="Trạng thái hồ sơ"><span class="pill ${pc[c.status] || ''}">${esc(c.status)}</span></td>
+                <td data-label="Thao tác"><button class="btn" data-act="case" data-id="${esc(c.id)}" style="padding:3px 9px;font-size:.78rem">Xem hồ sơ SOP →</button></td>
               </tr>
             `).join("")}
           </tbody>
@@ -761,7 +759,7 @@ function logView(tr) {
   return `<div class="card"><div class="row sp"><h2>Nhật ký dữ liệu (${rs.length})</h2><span class="row"><button class="btn p" data-act="reading">＋ Ghi số đo</button><button class="btn" data-act="import">Nhập CSV</button><button class="btn" data-act="export">Xuất CSV</button></span></div>
  ${rows.length ? `<div class="scroll"><table><caption class="sr-only">Nhật ký số đo của chuyến hàng</caption><thead><tr><th scope="col">Thời gian</th><th scope="col">Nhiệt độ</th><th scope="col">Vị trí</th><th scope="col">Ghi bởi / nguồn</th><th scope="col"></th></tr></thead><tbody>${sh.map(r => `<tr><td>${fT(r.t)}</td><td>${r.v == null ? "—" : `<span class="pill ${m(r) ? "r" : ""}">${num(r.v)}</span>`}</td><td>${esc(r.place || "")}${r.lat != null ? `<div class="mut">${(+r.lat).toFixed(4)}, ${(+r.lng).toFixed(4)}</div>` : ""}</td><td>${esc(r.by || "")}<div class="mut">${esc([r.source === "gateway" ? "Gateway IoT" : r.source === "phone" ? "GPS thiết bị" : "", probeNames[r.probe] || "", r.packetId].filter(Boolean).join(" · "))}</div></td><td><button class="btn d" data-act="delr" data-id="${esc(r.id)}" aria-label="Xóa số đo" style="padding:3px 9px">×</button></td></tr>`).join("")}</tbody></table></div>${rows.length > pg ? `<p><button class="btn" data-act="more">Xem thêm (${rows.length - pg})</button></p>` : ""}` : `<p class="mut">Chưa có số đo. Bấm “Ghi số đo” hoặc nhập CSV từ thiết bị đo.</p>`}</div>`
 }
-const pc = { "Chờ tiếp nhận": "r", "Đang xử lý": "a", "Chờ xác minh": "b", "Đã xử lý": "" };
+const pc = { "Tiếp nhận": "r", "Đang xử lý": "a", "Chờ xác minh": "b", "Đã xử lý": "" };
 function csView(tr) {
   const o = cs.filter(c => c.status !== "Đã xử lý").length; const l = [...cs].sort((a, b) => b.t0 - a.t0);
   return `<div class="card"><div class="row sp"><h2>Hồ sơ sự cố</h2><span class="row"><button class="btn p" data-act="newcase" style="padding:5px 11px;font-size:.82rem">＋ Tạo sự cố</button><span class="pill a">Đang xử lý ${o}</span><span class="pill">Đã xử lý ${cs.length - o}</span></span></div>
@@ -1310,19 +1308,19 @@ function manualCaseForm() {
 
 function caseDlg(id) {
   ev = id; const tr = cur(), c = cs.find(x => x.id === id); if (!tr || !c) { dlg.open && dlg.close(); return }
-  const a = document.activeElement; if (dlg.open && dlg.contains(a) && /INPUT|TEXTAREA/.test(a.tagName)) return;
+  const a = document.activeElement; if (dlg.open && dlg.querySelector(".trk")?.dataset.stage === c.status && dlg.contains(a) && /INPUT|TEXTAREA/.test(a.tagName)) return;
   const r = evalTrip(tr, rs, Date.now()), T = r.T, lt = T.length ? T[T.length - 1] : null;
-  const res = c.kind === "heat" ? !!lt && lt.t > c.t0 && lt.v >= tr.min && lt.v <= tr.max : c.kind === "gap" ? !!lt && lt.t > c.ref && !r.live.gap : (tr.done || Date.now() <= tr.eta);
+  const res = c.kind === "heat" ? !!lt && lt.t > c.t0 && lt.v >= tr.min && lt.v <= tr.max : c.kind === "gap" ? !!lt && lt.t > (c.ref ?? c.t0) && !r.live.gap : (tr.done || Date.now() <= tr.eta);
   const resTxt = c.kind === "heat" ? "Số đo mới nhất đã trở lại trong ngưỡng" : c.kind === "gap" ? "Đã có số đo mới sau thời điểm mất dữ liệu" : "Giao hàng không còn quá ETA (đã giao hoặc ETA mới đã cập nhật)";
-  const st = c.status, i = STEPS.indexOf(st), own = c.owner || name(); let body = "";
+  const st = c.status, i = STEPS.indexOf(st), own = c.owner && c.owner !== "Chưa phân công" ? c.owner : name(); let body = "";
   const ck = (c.checks || []), chk = SOP[c.kind].map((s, k) => `<label class="c"><input type="checkbox" class="chk" data-i="${k}"${ck.includes(k) ? " checked" : ""}${st === "Đang xử lý" ? "" : " disabled"}>${esc(s)}</label>`).join("");
-  if (st === "Chờ tiếp nhận") body = `<label>Người/bộ phận phụ trách*<input id="own" value="${esc(own)}" placeholder="Họ tên"></label><p class="err" id="fe"></p><button class="btn p" data-act="accept">Tiếp nhận và phân công</button>`;
+  if (st === STEPS[0]) body = `<label>Người/bộ phận phụ trách*<input id="own" value="${esc(own)}" placeholder="Họ tên"></label><p class="err" id="fe"></p><button class="btn p" data-act="accept">Tiếp nhận và phân công</button>`;
   else if (st === "Đang xử lý") body = `<b>Các bước xử lý</b>${chk}<label>Hành động đã thực hiện<textarea id="act">${esc(c.action || "")}</textarea></label><label>Bằng chứng (kết quả đo, mã biên bản…)<textarea id="evi">${esc(c.evidence || "")}</textarea></label>${c.kind === "late" ? `<div class="f2"><label>ETA mới<input type="datetime-local" id="neta" value="${loc(tr.eta)}"></label><button class="btn" data-act="neta" style="align-self:end">Cập nhật ETA</button></div>` : ""}<ul class="ck" id="miss"></ul><p class="err" id="fe"></p><div class="row"><button class="btn p" data-act="submitv">Gửi xác minh</button><button class="btn" data-act="savep">Lưu tiến độ</button></div>`;
   else if (st === "Chờ xác minh") body = `<p><b>Hành động:</b> ${esc(c.action || "—")}<br><b>Bằng chứng:</b> ${esc(c.evidence || "—")}</p><ul class="ck"><li class="${res ? "ok" : ""}">${esc(resTxt)}</li></ul>${res ? "" : `<div class="row"><button class="btn" data-act="reading">＋ Ghi số đo mới</button></div>`}<label>Người xác minh*<input id="ver" value="${esc(name())}" placeholder="Họ tên"></label><p class="err" id="fe"></p><button class="btn p" data-act="closev">Xác nhận đã xử lý</button>`;
   else body = `<p class="pill">Đã xử lý bởi ${esc(c.verifier || "")} lúc ${fT(c.doneAt || c.at)}</p><p><b>Hành động:</b> ${esc(c.action || "—")}<br><b>Bằng chứng:</b> ${esc(c.evidence || "—")}</p>`;
-  const tm = [c.acceptedAt, c.acceptedAt, c.submittedAt, c.doneAt];
+  const tm = [c.at || c.t0, c.acceptedAt, c.submittedAt, c.doneAt];
   open(`<div class="row sp"><h2>${esc(KN[c.kind])}</h2><button class="btn" data-act="close" aria-label="Đóng">✕</button></div><div class="row"><span class="pill ${pc[st] || ""}">${esc(st)}</span><span class="mut">Phát sinh ${fT(c.t0)} · ${esc(tr.code)}</span></div><p class="mut" style="margin:0">${esc(c.detail)}</p>
- <ol class="trk">${STEPS.map((s, k) => `<li class="${k < i || st === "Đã xử lý" ? "dn" : k === i ? "cu" : ""}"><i></i><b>${s}</b>${tm[k] && (k < i || k === i && st === "Đã xử lý") ? `<div>${fH(tm[k])}</div>` : ""}</li>`).join("")}</ol>${body}
+ <ol class="trk" aria-label="Quy trình xử lý hồ sơ" data-stage="${esc(st)}">${STEPS.map((s, k) => `<li${k === i ? ' aria-current="step"' : ""} class="${k < i || st === "Đã xử lý" ? "dn" : k === i ? "cu" : ""}"><i></i><b>${s}</b>${tm[k] && k <= i ? `<div>${fH(tm[k])}</div>` : ""}</li>`).join("")}</ol>${body}
  <details><summary class="mut">Nhật ký xử lý (${(c.log || []).length})</summary>${[...(c.log || [])].reverse().map(l => `<div class="mut">${fT(l.t)} · ${esc(l.by)} · ${esc(l.txt)}</div>`).join("")}</details>`);
   if (st === "Đang xử lý") miss()
 }
@@ -1748,7 +1746,7 @@ document.addEventListener("click", async e => {
   }
   else if (ev) {
     const c = cs.find(x => x.id === ev); if (!c) return;
-    if (a === "accept") { const o = $("#own").value.trim(); if (!o) return fe("Cần nhập người phụ trách."); appStore.setItem("cc-name", o); await logc(c, { owner: o, status: "Đang xử lý", acceptedAt: Date.now() }, "Tiếp nhận, phân công cho " + o) }
+    if (a === "accept") { const o = $("#own").value.trim(); if (!o) return fe("Cần nhập người phụ trách."); appStore.setItem("cc-name", o); await logc(c, { owner: o, status: "Đang xử lý", acceptedAt: Date.now(), checks: [], doneAt: null, verifier: null }, "Tiếp nhận, phân công cho " + o) }
     else if (a === "savep" || a === "submitv") {
       const ch = [...document.querySelectorAll(".chk:checked")].map(x => +x.dataset.i), act = $("#act").value, evi = $("#evi").value;
       if (a === "savep") { await logc(c, { checks: ch, action: act, evidence: evi }, "Lưu tiến độ"); toast("Đã lưu tiến độ"); return }
@@ -1757,7 +1755,7 @@ document.addEventListener("click", async e => {
     }
     else if (a === "neta") { const t = parseT($("#neta").value); if (!t) return fe("ETA không hợp lệ."); await w(() => S.upd("trips/" + sel, { eta: t })); await logc(c, {}, "Cập nhật ETA mới: " + fT(t)); toast("Đã cập nhật ETA") }
     else if (a === "closev") {
-      const v = $("#ver").value.trim(), tr2 = cur(); const r = evalTrip(tr2, rs, Date.now()), T = r.T, lt = T[T.length - 1]; const res = c.kind === "heat" ? !!lt && lt.t > c.t0 && lt.v >= tr2.min && lt.v <= tr2.max : c.kind === "gap" ? !!lt && lt.t > c.ref && !r.live.gap : (tr2.done || Date.now() <= tr2.eta);
+      const v = $("#ver").value.trim(), tr2 = cur(); const r = evalTrip(tr2, rs, Date.now()), T = r.T, lt = T[T.length - 1]; const res = c.kind === "heat" ? !!lt && lt.t > c.t0 && lt.v >= tr2.min && lt.v <= tr2.max : c.kind === "gap" ? !!lt && lt.t > (c.ref ?? c.t0) && !r.live.gap : (tr2.done || Date.now() <= tr2.eta);
       const M = []; if (!res) M.push("sự cố chưa được khắc phục trên dữ liệu"); if (!v) M.push("tên người xác minh"); if (M.length) { fe("Chưa thể đóng hồ sơ. Còn thiếu: " + M.join("; ") + "."); return } appStore.setItem("cc-name", v); await logc(c, { status: "Đã xử lý", verifier: v, doneAt: Date.now() }, "Xác minh và đóng hồ sơ")
     }
   }
@@ -1772,8 +1770,8 @@ document.addEventListener("submit", async e => {
     if (!detail) return fe("Vui lòng nhập chi tiết sự cố.");
     const caseId = kind + "-m-" + Date.now();
     const newCase = {
-      id: caseId, kind, t0, detail, owner: owner || "Chưa phân công",
-      status: owner ? "Đang xử lý" : "Chờ tiếp nhận",
+      id: caseId, kind, t0, detail, owner,
+      status: STEPS[0],
       at: Date.now(), checks: [],
       log: [{ t: Date.now(), by: name() || "Người điều phối", txt: "Tạo hồ sơ sự cố thủ công: " + detail }]
     };
@@ -2190,7 +2188,6 @@ function simulateEntireJourney(params) {
       startPct: Math.round((inc1_start / totalSteps) * 100),
       endPct: Math.round((inc1_end / totalSteps) * 100),
       detail: `Nhiệt độ khí hồi vượt ngưỡng bảo quản (${(max + 1.6).toFixed(1)}°C, ngưỡng max ${max}°C) lúc ${fT(dep + inc1_start * stepMin * MIN)}. Đã kích hoạt hệ thống làm lạnh dự phòng lúc ${fT(dep + inc1_end * stepMin * MIN)}.`,
-      status: "Đã xử lý"
     },
     {
       kind: "gap",
@@ -2202,7 +2199,6 @@ function simulateEntireJourney(params) {
       startPct: Math.round((inc2_start / totalSteps) * 100),
       endPct: Math.round((inc2_end / totalSteps) * 100),
       detail: `Mất tín hiệu kết nối Gateway và GPS từ ${fT(dep + inc2_start * stepMin * MIN)} đến ${fT(dep + inc2_end * stepMin * MIN)}. Đã khôi phục mạng truyền thông thành công.`,
-      status: "Đã xử lý"
     },
     {
       kind: "late",
@@ -2214,7 +2210,6 @@ function simulateEntireJourney(params) {
       startPct: Math.round((inc3_start / totalSteps) * 100),
       endPct: Math.round((inc3_end / totalSteps) * 100),
       detail: `Xe dừng chờ cục bộ tại trạm trung chuyển từ ${fT(dep + inc3_start * stepMin * MIN)}. Đã điều phối lộ trình mới, xe tiếp tục lưu thông lúc ${fT(dep + inc3_end * stepMin * MIN)}.`,
-      status: "Đã xử lý"
     }
   ];
 
@@ -2319,6 +2314,21 @@ function showSimulationSpinner(msg = "Đang xử lý dữ liệu chuyến đi...
   sp.style.opacity = "1";
 }
 
+async function createSimulationCases(tripId, incidents, dep, owner) {
+  const path = `trips/${tripId}/cases`;
+  const known = new Set((await S.all(path)).map(c => c.id));
+  for (const inc of incidents) {
+    const id = inc.kind + "-sim-" + inc.startMin;
+    if (known.has(id)) continue;
+    const t0 = dep + inc.startMin * MIN;
+    await S.set(path + "/" + id, {
+      id, kind: inc.kind, t0, detail: inc.detail, owner,
+      status: STEPS[0], at: t0, checks: [],
+      log: [{ t: t0, by: "Cảm biến IoT", txt: "Phát sinh sự cố: " + inc.name }]
+    });
+  }
+}
+
 // Mô phỏng toàn bộ chuyến đi cho 1 chuyến đã có trong danh sách
 async function simulateExistingTrip(tripId) {
   const trip = trips.find(t => t.id === tripId);
@@ -2382,31 +2392,7 @@ async function simulateExistingTrip(tripId) {
         localCommit([...entries, [`trips/${tripId}`, { ...localStore[`trips/${tripId}`], ...patch }]]);
       }
 
-      // Tạo hồ sơ sự cố nếu có
-      if (sim.incidents && sim.incidents.length) {
-        for (const inc of sim.incidents) {
-          const caseId = inc.kind + "-sim-" + inc.startMin;
-          const caseObj = {
-            id: caseId,
-            kind: inc.kind,
-            t0: dep + inc.startMin * MIN,
-            detail: inc.detail,
-            status: "Đã xử lý",
-            verifier: "Hệ thống giám sát hành trình",
-            owner: trip.driver || "Điều phối viên",
-            at: dep + inc.startMin * MIN,
-            doneAt: dep + inc.endMin * MIN,
-            checks: [0, 1, 2],
-            log: [
-              { t: dep + inc.startMin * MIN, by: "Cảm biến IoT", txt: `Phát sinh sự cố: ${inc.name}` },
-              { t: dep + (inc.startMin + 5) * MIN, by: "Điều phối viên", txt: "Tiếp nhận và kích hoạt biện pháp ứng phó tiêu chuẩn SOP" },
-              { t: dep + inc.endMin * MIN, by: "Hệ thống", txt: "Đã khôi phục hoàn toàn trạng thái bình thường. Trạng thái cuối: Đã xử lý." }
-            ]
-          };
-          if (db) await S.set(`trips/${tripId}/cases/${caseId}`, caseObj);
-          else localCommit([[`trips/${tripId}/cases/${caseId}`, caseObj]]);
-        }
-      }
+      await createSimulationCases(tripId, sim.incidents, dep, trip.driver || "Điều phối viên");
 
       hideSimulationSpinner();
       toast(`Đã mô phỏng hoàn tất toàn bộ hành trình cho chuyến ${trip.code}!`);
@@ -2503,31 +2489,7 @@ async function createPractice(f) {
         localCommit([...entries, ["trips/" + id, tr]]);
       }
 
-      // Lưu hồ sơ sự cố vào hệ thống
-      if (sim.incidents && sim.incidents.length) {
-        for (const inc of sim.incidents) {
-          const caseId = inc.kind + "-sim-" + inc.startMin;
-          const caseObj = {
-            id: caseId,
-            kind: inc.kind,
-            t0: dep + inc.startMin * MIN,
-            detail: inc.detail,
-            status: "Đã xử lý",
-            verifier: "Hệ thống giám sát hành trình",
-            owner: "Điều phối viên ColdChain Care",
-            at: dep + inc.startMin * MIN,
-            doneAt: dep + inc.endMin * MIN,
-            checks: [0, 1, 2],
-            log: [
-              { t: dep + inc.startMin * MIN, by: "Cảm biến IoT", txt: `Phát sinh sự cố: ${inc.name}` },
-              { t: dep + (inc.startMin + 5) * MIN, by: "Điều phối viên", txt: "Tiếp nhận và kích hoạt biện pháp ứng phó tiêu chuẩn SOP" },
-              { t: dep + inc.endMin * MIN, by: "Hệ thống", txt: `Đã khôi phục hoàn toàn trạng thái bình thường. Trạng thái cuối: Đã xử lý.` }
-            ]
-          };
-          if (db) await S.set(`trips/${id}/cases/${caseId}`, caseObj);
-          else localCommit([[`trips/${id}/cases/${caseId}`, caseObj]]);
-        }
-      }
+      await createSimulationCases(id, sim.incidents, dep, "Điều phối viên ColdChain Care");
 
       hideSimulationSpinner();
       toast(`Đã khởi tạo chuyến đi với ${sim.incidents.length} sự cố tự động (Nhiệt độ, Mất dữ liệu, Giao chậm)!`);
@@ -2621,7 +2583,7 @@ function simulationIncidentsBottomPanel(tr) {
       </div>
     </div>
 
-    <div style="overflow-x:auto">
+    <div class="scroll" tabindex="0" aria-label="Bảng sự cố trong hành trình">
       <table style="width:100%;border-collapse:collapse;font-size:.85rem;text-align:left">
         <thead>
           <tr style="background:#fdf2f2;border-bottom:1px solid #fecaca;color:#991b1b">
@@ -2630,11 +2592,13 @@ function simulationIncidentsBottomPanel(tr) {
             <th style="padding:10px 12px;font-weight:650;width:140px">Vị trí tiến trình</th>
             <th style="padding:10px 12px;font-weight:650;width:220px">Khoảng thời gian</th>
             <th style="padding:10px 12px;font-weight:650">Biện pháp xử lý & Diễn biến SOP</th>
-            <th style="padding:10px 12px;font-weight:650;width:130px;text-align:center">Kết quả xử lý</th>
+            <th style="padding:10px 12px;font-weight:650;width:130px;text-align:center">Trạng thái hồ sơ</th>
           </tr>
         </thead>
         <tbody>
-          ${incidents.map((inc, idx) => `
+          ${incidents.map((inc, idx) => {
+            const record = cs.find(c => c.id === inc.kind + "-sim-" + inc.startMin);
+            return `
             <tr style="border-bottom:1px solid var(--line);background:${idx % 2 === 0 ? '#fff' : '#fafafa'}">
               <td style="padding:10px 12px;font-weight:600;color:var(--mut)">#${idx + 1}</td>
               <td style="padding:10px 12px">
@@ -2653,10 +2617,10 @@ function simulationIncidentsBottomPanel(tr) {
                 <small class="mut" style="display:block;margin-top:3px">Thời lượng gián đoạn: ${inc.endMin - inc.startMin} phút · Kích hoạt giải pháp ứng phó kỹ thuật.</small>
               </td>
               <td style="padding:10px 12px;text-align:center">
-                <span class="pill" style="background:#e8f5e9;color:#2e7d32;font-size:.76rem;font-weight:650">Đã xử lý xong</span>
+                <span class="pill ${pc[record?.status] || ''}">${esc(record?.status || "Chưa có hồ sơ")}</span>
               </td>
-            </tr>
-          `).join("")}
+            </tr>`;
+          }).join("")}
         </tbody>
       </table>
     </div>
