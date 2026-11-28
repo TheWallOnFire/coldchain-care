@@ -3365,3 +3365,269 @@ main {
         font-size: 16px;
     }
 }
+
+/* ==========================================================================
+   MOBILE & LAPTOP RESPONSIVE ENHANCEMENTS
+   ========================================================================== */
+
+/* Laptop & Desktop Fine-tuning (1024px to 1440px) */
+@media (min-width: 851px) and (max-width: 1440px) {
+    .journey-layout {
+        grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+        gap: 16px;
+    }
+    .journey-right {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+    .atlas #leaflet-map {
+        min-height: 420px;
+    }
+}
+
+/* Tablet & Large Mobile (<= 850px) */
+@media (max-width: 850px) {
+    .journey-layout {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+    .journey-right {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+    .atlas #leaflet-map {
+        min-height: 320px;
+    }
+}
+
+/* Mobile Screens (<= 640px) */
+@media (max-width: 640px) {
+    body {
+        font-size: 14px;
+        -webkit-text-size-adjust: 100%;
+    }
+    main {
+        padding: 10px !important;
+    }
+
+    /* Top navigation header on mobile */
+    header.top {
+        padding: 10px 12px !important;
+        display: flex !important;
+        flex-direction: column;
+        align-items: stretch !important;
+        gap: 10px !important;
+    }
+    header.top .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    header.top .brand img {
+        width: 38px;
+        height: 38px;
+    }
+    header.top .brand h1 {
+        font-size: 1.05rem !important;
+    }
+    header.top .brand p {
+        font-size: .72rem !important;
+        line-height: 1.2;
+    }
+    header.top .nav-links {
+        display: flex;
+        flex-wrap: wrap;
+        width: 100%;
+        justify-content: flex-start;
+        gap: 6px;
+    }
+    header.top .nav-links .btn {
+        flex: 1 1 auto;
+        justify-content: center;
+        font-size: .8rem;
+        padding: 6px 10px;
+    }
+
+    /* Detail Tabs: Clean scrollable or 2x2 grid */
+    .detail-tabs {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 6px !important;
+        margin-bottom: 12px;
+    }
+    .detail-tab {
+        font-size: .78rem !important;
+        padding: 8px 6px !important;
+        text-align: center;
+        justify-content: center;
+        border-radius: 6px;
+        white-space: normal;
+        line-height: 1.25;
+    }
+
+    /* Trip Journey Header Card */
+    .journey-head-card, div[style*="border-radius:10px;padding:16px 20px"] {
+        padding: 12px 14px !important;
+    }
+    .journey-head-card h1, div[style*="border-radius:10px;padding:16px 20px"] h1 {
+        font-size: 1.15rem !important;
+        flex-wrap: wrap;
+    }
+
+    /* Map container & controls */
+    .atlas {
+        min-height: 280px;
+    }
+    .atlas #leaflet-map {
+        min-height: 280px !important;
+    }
+    .fit-map {
+        font-size: .74rem !important;
+        padding: 4px 8px !important;
+    }
+    .route-ends {
+        font-size: .78rem !important;
+        padding: 6px 10px !important;
+        flex-wrap: wrap;
+    }
+
+    /* Simulation Scrubber Controls */
+    .sim-scrubber-box, div[style*="margin-top:12px;padding:12px 14px;background:#fff"] {
+        padding: 10px 10px !important;
+    }
+    .sim-scrubber-box .row.sp, div[style*="margin-top:12px;padding:12px 14px;background:#fff"] .row.sp {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 6px;
+    }
+    .sim-scrubber-btns, div[style*="gap:4px"] {
+        display: flex;
+        flex-wrap: wrap;
+        width: 100%;
+        justify-content: space-between;
+    }
+    .sim-scrubber-btns .btn, div[style*="gap:4px"] .btn {
+        flex: 1 1 22%;
+        text-align: center;
+        padding: 5px 2px !important;
+        font-size: .72rem !important;
+    }
+
+    /* Telemetry card on mobile */
+    .j-telemetry dl {
+        grid-template-columns: 1fr 1fr !important;
+        gap: 8px !important;
+    }
+    .j-telemetry dl dt {
+        font-size: .74rem;
+    }
+    .j-telemetry dl dd {
+        font-size: 1rem;
+    }
+
+    /* Incident and Status Tables */
+    .scroll {
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        margin-left: -4px;
+        margin-right: -4px;
+    }
+    table {
+        min-width: 580px;
+    }
+
+    /* Hero bar (progress from -> to) */
+    .hero {
+        padding: 12px 14px !important;
+    }
+    .hero .hr b {
+        font-size: .88rem;
+    }
+
+    /* KPI grid */
+    .kpi {
+        padding: 10px 12px !important;
+    }
+    .kpi b {
+        font-size: 1.25rem !important;
+    }
+
+    /* Modal / Dialog full screen adaptation */
+    dialog, .dl {
+        width: 95vw !important;
+        max-width: 95vw !important;
+        max-height: 90vh !important;
+        padding: 14px !important;
+        margin: auto;
+    }
+    .f2 {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+    }
+}
+
+/* Small Smartphone (<= 380px) */
+@media (max-width: 380px) {
+    header.top .brand h1 {
+        font-size: .95rem !important;
+    }
+    .detail-tabs {
+        grid-template-columns: 1fr !important;
+    }
+    .sim-scrubber-btns .btn, div[style*="gap:4px"] .btn {
+        font-size: .68rem !important;
+    }
+}
+
+/* ==========================================================================
+   TABLE COLUMN OVERFLOW & TRUNCATE (ELLIPSIS) HELPERS
+   ========================================================================== */
+.cell-truncate {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cell-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.35;
+    max-height: 2.7em;
+}
+
+.sim-incident-scroll {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.sim-incident-table th,
+.sim-incident-table td,
+.status-reading-table th,
+.status-reading-table td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* On mobile, keep table cells tidy with min-width and horizontal scroll */
+@media (max-width: 768px) {
+    .sim-incident-table {
+        min-width: 650px;
+    }
+    .status-reading-table {
+        min-width: 680px;
+    }
+    .sim-incidents-panel {
+        padding: 12px !important;
+    }
+}

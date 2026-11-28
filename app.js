@@ -497,47 +497,49 @@ function tripDetailStatusTab(tr) {
 
     ${rows.length ? `
       <div class="data-table-wrapper scroll">
-        <table>
+        <table class="status-reading-table" style="width:100%;border-collapse:collapse;font-size:.85rem;text-align:left;table-layout:fixed">
           <thead>
             <tr>
-              <th scope="col">Thời điểm đo</th>
-              <th scope="col">Nhiệt độ (°C)</th>
-              <th scope="col">Tình trạng ngưỡng</th>
-              <th scope="col">Địa điểm / Vị trí địa lý</th>
-              <th scope="col">Tọa độ GPS</th>
-              <th scope="col">Tốc độ</th>
-              <th scope="col">Nguồn / Thiết bị</th>
-              ${!tr.simulated ? `<th scope="col"></th>` : ''}
+              <th scope="col" style="width:145px">Thời điểm đo</th>
+              <th scope="col" style="width:115px">Nhiệt độ (°C)</th>
+              <th scope="col" style="width:150px">Tình trạng ngưỡng</th>
+              <th scope="col" style="width:170px">Địa điểm / Vị trí địa lý</th>
+              <th scope="col" style="width:155px">Tọa độ GPS</th>
+              <th scope="col" style="width:95px">Tốc độ</th>
+              <th scope="col" style="width:120px">Nguồn / Thiết bị</th>
+              ${!tr.simulated ? `<th scope="col" style="width:50px"></th>` : ''}
             </tr>
           </thead>
           <tbody>
             ${sh.map(r => {
     const isBad = bad(r);
+    const placeTxt = r.place || "Trên tuyến di chuyển";
+    const statusTxt = r.v == null ? "Chưa có số đo" : (isBad ? "Vượt ngưỡng bảo quản" : "Trong ngưỡng chuẩn");
     return `
               <tr>
-                <td><strong>${fT(r.t)}</strong></td>
+                <td><strong class="cell-truncate" title="${fT(r.t)}">${fT(r.t)}</strong></td>
                 <td>
                   ${r.v == null ? '<span class="mut">—</span>' : `
-                    <span class="pill ${isBad ? 'r' : ''}" style="font-size:.85rem;font-weight:700">
+                    <span class="pill ${isBad ? 'r' : ''}" style="font-size:.85rem;font-weight:700;white-space:nowrap">
                       ${num(r.v)}
                     </span>
                   `}
                 </td>
                 <td>
-                  ${r.v == null ? '<span class="mut">Chưa có số đo</span>' :
-        isBad ? '<span style="color:#c62828;font-weight:650">Vượt ngưỡng bảo quản</span>' :
-          '<span style="color:#2e7d32">Trong ngưỡng chuẩn</span>'}
+                  ${r.v == null ? '<span class="mut cell-truncate">Chưa có số đo</span>' :
+        isBad ? `<span class="cell-truncate" style="color:#c62828;font-weight:650" title="${statusTxt}">${statusTxt}</span>` :
+          `<span class="cell-truncate" style="color:#2e7d32" title="${statusTxt}">${statusTxt}</span>`}
                 </td>
-                <td><b>${esc(r.place || "Trên tuyến di chuyển")}</b></td>
+                <td><b class="cell-truncate" title="${esc(placeTxt)}">${esc(placeTxt)}</b></td>
                 <td>
-                  ${r.lat != null ? `<code>${(+r.lat).toFixed(4)}°, ${(+r.lng).toFixed(4)}°</code>` : '<span class="mut">—</span>'}
+                  ${r.lat != null ? `<code class="cell-truncate" title="${(+r.lat).toFixed(4)}°, ${(+r.lng).toFixed(4)}°">${(+r.lat).toFixed(4)}°, ${(+r.lng).toFixed(4)}°</code>` : '<span class="mut">—</span>'}
                 </td>
-                <td>${r.speedKmh != null ? r.speedKmh + " km/h" : "—"}</td>
+                <td><span class="cell-truncate">${r.speedKmh != null ? r.speedKmh + " km/h" : "—"}</span></td>
                 <td>
-                  <span class="mut">${esc(r.by || (r.source === "simulation" ? "Mô phỏng" : "Gateway"))}</span>
+                  <span class="mut cell-truncate" title="${esc(r.by || (r.source === "simulation" ? "Mô phỏng" : "Gateway"))}">${esc(r.by || (r.source === "simulation" ? "Mô phỏng" : "Gateway"))}</span>
                 </td>
                 ${!tr.simulated ? `
-                  <td>
+                  <td style="text-align:center">
                     <button class="btn d" data-act="delr" data-id="${esc(r.id)}" style="padding:2px 7px" title="Xóa số đo">×</button>
                   </td>
                 ` : ''}
@@ -2572,7 +2574,7 @@ function simulationIncidentsBottomPanel(tr) {
   if (!incidents.length) return "";
 
   return `
-  <section class="card" style="margin-top:14px">
+  <section class="card sim-incidents-panel" style="margin-top:14px">
     <div class="row sp" style="margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:10px">
       <div>
         <h2 style="font-size:1.05rem;color:#b71c1c;display:flex;align-items:center;gap:8px">
@@ -2583,41 +2585,43 @@ function simulationIncidentsBottomPanel(tr) {
       </div>
     </div>
 
-    <div class="scroll" tabindex="0" aria-label="Bảng sự cố trong hành trình">
-      <table style="width:100%;border-collapse:collapse;font-size:.85rem;text-align:left">
+    <div class="scroll sim-incident-scroll" tabindex="0" aria-label="Bảng sự cố trong hành trình">
+      <table class="sim-incident-table" style="width:100%;border-collapse:collapse;font-size:.85rem;text-align:left;table-layout:fixed">
         <thead>
           <tr style="background:#fdf2f2;border-bottom:1px solid #fecaca;color:#991b1b">
             <th style="padding:10px 12px;font-weight:650;width:50px">STT</th>
-            <th style="padding:10px 12px;font-weight:650;width:220px">Loại sự cố</th>
-            <th style="padding:10px 12px;font-weight:650;width:140px">Vị trí tiến trình</th>
-            <th style="padding:10px 12px;font-weight:650;width:220px">Khoảng thời gian</th>
-            <th style="padding:10px 12px;font-weight:650">Biện pháp xử lý & Diễn biến SOP</th>
-            <th style="padding:10px 12px;font-weight:650;width:130px;text-align:center">Trạng thái hồ sơ</th>
+            <th style="padding:10px 12px;font-weight:650;width:180px">Loại sự cố</th>
+            <th style="padding:10px 12px;font-weight:650;width:125px">Vị trí tiến trình</th>
+            <th style="padding:10px 12px;font-weight:650;width:170px">Khoảng thời gian</th>
+            <th style="padding:10px 12px;font-weight:650;min-width:220px">Biện pháp xử lý & Diễn biến SOP</th>
+            <th style="padding:10px 12px;font-weight:650;width:120px;text-align:center">Trạng thái hồ sơ</th>
           </tr>
         </thead>
         <tbody>
           ${incidents.map((inc, idx) => {
             const record = cs.find(c => c.id === inc.kind + "-sim-" + inc.startMin);
+            const timeRange = `Từ ${fT(tr.dep + inc.startMin * MIN)} đến ${fT(tr.dep + inc.endMin * MIN)}`;
+            const detailText = inc.detail || "Đã kích hoạt SOP xử lý sự cố.";
             return `
             <tr style="border-bottom:1px solid var(--line);background:${idx % 2 === 0 ? '#fff' : '#fafafa'}">
               <td style="padding:10px 12px;font-weight:600;color:var(--mut)">#${idx + 1}</td>
               <td style="padding:10px 12px">
-                <b style="color:#b71c1c;display:block">${esc(inc.name)}</b>
-                <small class="mut" style="font-family:ui-monospace,monospace">${esc(inc.kind || "INCIDENT")}</small>
+                <b class="cell-truncate" style="color:#b71c1c;display:block" title="${esc(inc.name)}">${esc(inc.name)}</b>
+                <small class="mut cell-truncate" style="font-family:ui-monospace,monospace;display:block" title="${esc(inc.kind || "INCIDENT")}">${esc(inc.kind || "INCIDENT")}</small>
               </td>
               <td style="padding:10px 12px">
-                <span class="pill" style="background:#fee2e2;color:#991b1b;font-weight:650">${inc.startPct}% → ${inc.endPct}%</span>
+                <span class="pill" style="background:#fee2e2;color:#991b1b;font-weight:650;white-space:nowrap">${inc.startPct}% → ${inc.endPct}%</span>
               </td>
               <td style="padding:10px 12px">
-                <div style="font-size:.83rem">Từ <b>${fT(tr.dep + inc.startMin * MIN)}</b></div>
-                <div class="mut" style="font-size:.8rem">Đến <b>${fT(tr.dep + inc.endMin * MIN)}</b></div>
+                <div class="cell-truncate" style="font-size:.83rem" title="${timeRange}">Từ <b>${fT(tr.dep + inc.startMin * MIN)}</b></div>
+                <div class="mut cell-truncate" style="font-size:.8rem" title="${timeRange}">Đến <b>${fT(tr.dep + inc.endMin * MIN)}</b></div>
               </td>
               <td style="padding:10px 12px;color:var(--ink)">
-                <div>${esc(inc.detail || "Đã kích hoạt SOP xử lý sự cố.")}</div>
-                <small class="mut" style="display:block;margin-top:3px">Thời lượng gián đoạn: ${inc.endMin - inc.startMin} phút · Kích hoạt giải pháp ứng phó kỹ thuật.</small>
+                <div class="cell-clamp-2" title="${esc(detailText)}">${esc(detailText)}</div>
+                <small class="mut cell-truncate" style="display:block;margin-top:3px" title="Thời lượng gián đoạn: ${inc.endMin - inc.startMin} phút">Thời lượng: ${inc.endMin - inc.startMin} phút · Xử lý SOP kỹ thuật</small>
               </td>
               <td style="padding:10px 12px;text-align:center">
-                <span class="pill ${pc[record?.status] || ''}">${esc(record?.status || "Chưa có hồ sơ")}</span>
+                <span class="pill ${pc[record?.status] || ''}" style="white-space:nowrap">${esc(record?.status || "Chưa có hồ sơ")}</span>
               </td>
             </tr>`;
           }).join("")}
