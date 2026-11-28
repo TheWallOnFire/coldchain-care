@@ -496,18 +496,18 @@ function tripDetailStatusTab(tr) {
     </div>
 
     ${rows.length ? `
-      <div class="data-table-wrapper scroll">
-        <table class="status-reading-table" style="width:100%;border-collapse:collapse;font-size:.85rem;text-align:left;table-layout:fixed">
+      <div class="data-table-wrapper scroll" tabindex="0" style="width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch">
+        <table class="status-reading-table" style="width:100%;min-width:820px;border-collapse:collapse;font-size:.85rem;text-align:left;table-layout:fixed">
           <thead>
             <tr>
-              <th scope="col" style="width:145px">Thời điểm đo</th>
-              <th scope="col" style="width:115px">Nhiệt độ (°C)</th>
-              <th scope="col" style="width:150px">Tình trạng ngưỡng</th>
-              <th scope="col" style="width:170px">Địa điểm / Vị trí địa lý</th>
-              <th scope="col" style="width:155px">Tọa độ GPS</th>
-              <th scope="col" style="width:95px">Tốc độ</th>
-              <th scope="col" style="width:120px">Nguồn / Thiết bị</th>
-              ${!tr.simulated ? `<th scope="col" style="width:50px"></th>` : ''}
+              <th scope="col" style="width:145px;white-space:nowrap">Thời điểm đo</th>
+              <th scope="col" style="width:115px;white-space:nowrap">Nhiệt độ (°C)</th>
+              <th scope="col" style="width:150px;white-space:nowrap">Tình trạng ngưỡng</th>
+              <th scope="col" style="width:170px;white-space:nowrap">Địa điểm / Vị trí địa lý</th>
+              <th scope="col" style="width:155px;white-space:nowrap">Tọa độ GPS</th>
+              <th scope="col" style="width:95px;white-space:nowrap">Tốc độ</th>
+              <th scope="col" style="width:120px;white-space:nowrap">Nguồn / Thiết bị</th>
+              ${!tr.simulated ? `<th scope="col" style="width:50px;white-space:nowrap"></th>` : ''}
             </tr>
           </thead>
           <tbody>
@@ -2586,15 +2586,15 @@ function simulationIncidentsBottomPanel(tr) {
     </div>
 
     <div class="scroll sim-incident-scroll" tabindex="0" aria-label="Bảng sự cố trong hành trình">
-      <table class="sim-incident-table" style="width:100%;border-collapse:collapse;font-size:.85rem;text-align:left;table-layout:fixed">
+      <table class="sim-incident-table" style="width:100%;min-width:780px;border-collapse:collapse;font-size:.85rem;text-align:left;table-layout:fixed">
         <thead>
           <tr style="background:#fdf2f2;border-bottom:1px solid #fecaca;color:#991b1b">
-            <th style="padding:10px 12px;font-weight:650;width:50px">STT</th>
-            <th style="padding:10px 12px;font-weight:650;width:180px">Loại sự cố</th>
-            <th style="padding:10px 12px;font-weight:650;width:125px">Vị trí tiến trình</th>
-            <th style="padding:10px 12px;font-weight:650;width:170px">Khoảng thời gian</th>
-            <th style="padding:10px 12px;font-weight:650;min-width:220px">Biện pháp xử lý & Diễn biến SOP</th>
-            <th style="padding:10px 12px;font-weight:650;width:120px;text-align:center">Trạng thái hồ sơ</th>
+            <th style="padding:10px 12px;font-weight:650;width:55px;white-space:nowrap">STT</th>
+            <th style="padding:10px 12px;font-weight:650;width:180px;white-space:nowrap">Loại sự cố</th>
+            <th style="padding:10px 12px;font-weight:650;width:130px;white-space:nowrap">Vị trí tiến trình</th>
+            <th style="padding:10px 12px;font-weight:650;width:180px;white-space:nowrap">Khoảng thời gian</th>
+            <th style="padding:10px 12px;font-weight:650;min-width:260px;white-space:nowrap">Biện pháp xử lý & Diễn biến SOP</th>
+            <th style="padding:10px 12px;font-weight:650;width:130px;text-align:center;white-space:nowrap">Trạng thái hồ sơ</th>
           </tr>
         </thead>
         <tbody>
